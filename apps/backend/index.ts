@@ -2,7 +2,10 @@ import express from "express";
 import { PreInterviewBody } from "./types";
 import axios from "axios";
 import { githubScraper } from "./scrapers/github";
+import {prisma} from "./db"
 import cors from "cors"
+
+
 const app = express();
 app.use(express.json());
 app.use(cors())
@@ -19,15 +22,15 @@ app.post("/api/v1/pre-interview", async (req, res) => {
         return res.status(400).json({ error: "Invalid GitHub URL" });
     }
 
-    try {
-        const githubData = await githubScraper(githubUsername);
-        return res.json({ githubUsername, repos: githubData });
-    } catch (err) {
-        if (axios.isAxiosError(err) && err.response?.status === 404) {
-            return res.status(404).json({ error: "GitHub user not found" });
+    
+    const githubData = await githubScraper(githubUsername);
+    const interview = await prisma.interview.create({
+        data: {
+            githubMetaData: JSON.stringify(githubData),
+            status: "Pre"
         }
-        return res.status(500).json({ error: "Failed to fetch GitHub data" });
-    }
+    })
+    res.json({id: interview.id})
 })
 
 app.listen(3001, () => {

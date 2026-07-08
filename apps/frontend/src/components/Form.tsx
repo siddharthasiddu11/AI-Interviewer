@@ -4,10 +4,13 @@ import { Input } from "./ui/input";
 import { toast } from "sonner"
 import { BACKEND_URL } from "../lib/config";
 import axios from "axios";
+import { useNavigate } from "react-router";
+import { ArrowRight, Loader2 } from "lucide-react";
 
 export function Form() {
     const [githubUrl, setGithubUrl] = useState("");
-
+    const [loading, setLoading] = useState(false);
+    const navigate = useNavigate();
     async function  onSubmit() {
         if (!githubUrl ) { 
             toast("Please fill in all fields");
@@ -17,6 +20,8 @@ export function Form() {
             const response = await axios.post(`${BACKEND_URL}/api/v1/pre-interview`, {
                 githubUrl,
             });
+            setLoading(true)
+            navigate(`/interview/${response.data.id}`)
             toast("Interview created successfully");
         } catch (error) {
             toast("Error creating interview");
@@ -35,7 +40,17 @@ export function Form() {
        <Input type="file" accept=".pdf, .docx, .doc"/>
       </div> */}
       <div className="p-4 flex justify-center">
-        <Button onClick={onSubmit}>Submit</Button>
+        <Button disabled={loading} onClick={onSubmit}>  {loading ? (
+                                <>
+                                    <Loader2 className="size-4 animate-spin" />
+                                    Starting
+                                </>
+                            ) : (
+                                <>
+                                    Start interview
+                                    <ArrowRight className="size-4" />
+                                </>
+                            )}</Button>
       </div>
      </div>
     </div>
