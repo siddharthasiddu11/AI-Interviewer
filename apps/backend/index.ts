@@ -2,27 +2,30 @@ import express from "express";
 import { PreInterviewBody } from "./types";
 import axios from "axios";
 import { githubScraper } from "./scrapers/github";
-import {prisma} from "./db"
+import { prisma } from "./db"
 import cors from "cors"
+import { initSideband } from "./sideband";
 
 
 const app = express();
 app.use(express.json());
-app.use(cors())
+app.use(cors());
+// Parse raw SDP payloads posted from the browser
+app.use(express.text({ type: ["application/sdp", "text/plain"] }));
 
 app.post("/api/v1/pre-interview", async (req, res) => {
-    const {success, data, error} = PreInterviewBody.safeParse(req.body);
+    const { success, data, error } = PreInterviewBody.safeParse(req.body);
     if (!success) {
-        return res.status(400).json({error: error.message});
+        return res.status(400).json({ error: error.message });
     }
     const githubUrl = data.githubUrl.endsWith("/") ? data.githubUrl.slice(0, -1) : data.githubUrl; // github.com/username/ => github.com/username
-    
+
     const githubUsername = githubUrl.split("/").pop(); // github.com/username => username
     if (!githubUsername) {
         return res.status(400).json({ error: "Invalid GitHub URL" });
     }
 
-    
+
     const githubData = await githubScraper(githubUsername);
     const interview = await prisma.interview.create({
         data: {
@@ -30,7 +33,42 @@ app.post("/api/v1/pre-interview", async (req, res) => {
             status: "Pre"
         }
     })
-    res.json({id: interview.id})
+    res.json({ id: interview.id })
+})
+
+app.post("/api/v1/session/:interviewId", async (req, res) => {
+    const sessionConfig = JSON.stringify({
+        type: "realtime",
+        model: "gpt-realtime-2.1-mini",
+        audio: { output: { voice: "marin" } },
+    });
+    const fd = new FormData();
+    fd.set("sdp", req.body);
+    fd.set("session", sessionConfig);
+
+    try {
+        const sdpResponse = await fetch("https://api.openai.com/v1/realtime/calls", {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+                "OpenAI-Safety-Identifier": "hashed-user-id",
+            },
+            body: fd,
+        });
+
+        // Location: /v1/realtime/calls/rtc_123456
+        const location = sdpResponse.headers.get("Location");
+        const callId = location?.split("/").pop()!;
+        console.log(callId);
+
+        // Send back the SDP we received from the OpenAI REST API
+        const sdp = await sdpResponse.text();
+        res.send(sdp);
+        initSideband(callId, req.params.interviewId)
+    } catch (error) {
+        console.error("Token generation error:", error);
+        res.status(500).json({ error: "Failed to generate token" });
+    }
 })
 
 app.listen(3001, () => {

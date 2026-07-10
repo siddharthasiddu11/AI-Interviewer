@@ -1,0 +1,43 @@
+import WebSocket from "ws";
+import { prisma } from "./db";
+
+export async function initSideband(callId: String, interviewId: String) {
+
+    // Connect to a WebSocket for the in-progress call
+    const url = "wss://api.openai.com/v1/realtime?call_id=" + callId;
+    const ws = new WebSocket(url, {
+        headers: {
+            Authorization: "Bearer " + process.env.OPENAI_API_KEY,
+        },
+    })
+
+    const interview = await prisma.interview.findFirst({
+        where: {
+            id: interviewId
+        }
+    })
+
+    ws.on("open", function open() {
+        console.log("Connected to server.");
+
+        // Send client events over the WebSocket once connected
+        ws.send(
+            JSON.stringify({
+                type: "session.update",
+                session: {
+                    type: "realtime",
+                    instructions: `You are supposed to interview this user on their computer science intellect. Ask around 2-3 questions based
+                        on their experience. Please use english only during the interview.
+                        Here is everything about the users github, will give you a rough idea about what the user does - 
+                        ## Github metadata
+                        ${interview?.githubMetaData}`,
+                },
+            })
+        );
+    });
+
+    // Listen for and parse server events
+    ws.on("message", function incoming(message) {
+        console.log(JSON.parse(message.toString()));
+    });
+}

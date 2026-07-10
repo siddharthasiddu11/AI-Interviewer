@@ -11,8 +11,8 @@ export function Form() {
     const [githubUrl, setGithubUrl] = useState("");
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
-    async function  onSubmit() {
-        if (!githubUrl ) { 
+    async function onSubmit() {
+        if (!githubUrl) {
             toast("Please fill in all fields");
             return;
         }
@@ -27,32 +27,32 @@ export function Form() {
             toast("Error creating interview");
         }
     }
-  return (
-    <div className="h-screen w-screen flex items-center justify-center">
-     <div className="flex flex-col items-center justify-center">
-     <h1 className="bg-gradient-to-b from-foreground to-foreground/60 bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
+    return (
+        <div className="h-screen w-screen flex items-center justify-center">
+            <div className="flex flex-col items-center justify-center">
+                <h1 className="bg-gradient-to-b from-foreground to-foreground/60 bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
                     AI Interview Kickstart
                 </h1>
-      <div className="p-4">
-       <Input type="text" placeholder="Github Url" onChange={e => setGithubUrl(e.target.value)}/>
-      </div>
-      {/* <div className="p-4">
+                <div className="p-4">
+                    <Input type="text" placeholder="Github Url" onChange={e => setGithubUrl(e.target.value)} />
+                </div>
+                {/* <div className="p-4">
        <Input type="file" accept=".pdf, .docx, .doc"/>
       </div> */}
-      <div className="p-4 flex justify-center">
-        <Button disabled={loading} onClick={onSubmit}>  {loading ? (
-                                <>
-                                    <Loader2 className="size-4 animate-spin" />
-                                    Starting
-                                </>
-                            ) : (
-                                <>
-                                    Start interview
-                                    <ArrowRight className="size-4" />
-                                </>
-                            )}</Button>
-      </div>
-     </div>
-    </div>
-  );
+                <div className="p-4 flex justify-center">
+                    <Button disabled={loading} onClick={onSubmit}>  {loading ? (
+                        <>
+                            <Loader2 className="size-4 animate-spin" />
+                            Starting
+                        </>
+                    ) : (
+                        <>
+                            Start interview
+                            <ArrowRight className="size-4" />
+                        </>
+                    )}</Button>
+                </div>
+            </div>
+        </div>
+    );
 }
