@@ -1,7 +1,7 @@
 import WebSocket from "ws";
 import { prisma } from "./db";
 
-export async function initSideband(callId: String, interviewId: String) {
+export async function initSideband(callId: string, interviewId: string) {
 
     // Connect to a WebSocket for the in-progress call
     const url = "wss://api.openai.com/v1/realtime?call_id=" + callId;
@@ -37,7 +37,20 @@ export async function initSideband(callId: String, interviewId: String) {
     });
 
     // Listen for and parse server events
-    ws.on("message", function incoming(message) {
-        console.log(JSON.parse(message.toString()));
+    ws.on("message", async function incoming(message) {
+        const parsedMessage = JSON.parse(message.toString());
+        if (parsedMessage.type == "response.done") {
+            let contents: { type: string, transcript: string }[] = [];
+
+            parsedMessage.response.output.map((x: any) => contents = [...contents, ...x.content]);
+            const assistantMessage = contents.filter(x => x.type === "output_audio").map(x => x.transcript).join(" ");
+            await prisma.messages.create({
+                data: {
+                    interviewId,
+                    type: "Assistant",
+                    message: assistantMessage
+                }
+            })
+        }
     });
 }

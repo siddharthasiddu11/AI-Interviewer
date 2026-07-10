@@ -71,6 +71,19 @@ app.post("/api/v1/session/:interviewId", async (req, res) => {
     }
 })
 
+app.post("/api/v1/session/user/response/:interviewId", async (req, res) => {
+  const { message } = req.body;
+  await prisma.messages.create({
+    data: {
+        interviewId: req.params.interviewId!,
+        type: "User",
+        message: message
+    }
+  });
+
+  res.json({message: "Message saved"});
+})
+
 app.listen(3001, () => {
     console.log("Backend is running on port 3001");
 })
