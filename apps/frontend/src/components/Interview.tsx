@@ -29,7 +29,7 @@ export function Interview() {
 
 
             const connection = await client.listen.v1.connect({
-                Authorization: "fa481c8d6e37cd7dd43d2bc0bc9db96c6ddc7351",
+                Authorization: "",
                 model: "nova-3",
                 language: "en",
                 punctuate: "true",
