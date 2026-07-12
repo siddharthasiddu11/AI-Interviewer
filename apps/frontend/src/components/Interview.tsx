@@ -8,7 +8,7 @@ import axios from "axios";
 const client = new DeepgramClient();
 
 export function Interview() {
-    const interviewId = useParams();
+    const { interviewId } = useParams();
     const audioRef = useRef<HTMLAudioElement>(null);
     useEffect(() => {
         (async () => {
@@ -29,7 +29,7 @@ export function Interview() {
             
             const socket = new WebSocket('wss://api.deepgram.com/v1/listen', [
                 'token',
-                ''
+                process.env.DEEPGRAM_API_KEY!
             ])
 
             socket.onopen = () => {

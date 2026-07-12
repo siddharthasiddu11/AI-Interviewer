@@ -5,6 +5,7 @@ import { githubScraper } from "./scrapers/github";
 import { prisma } from "./db"
 import cors from "cors"
 import { initSideband } from "./sideband";
+import { calculateResult } from "./result";
 
 
 const app = express();
@@ -83,6 +84,60 @@ app.post("/api/v1/session/user/response/:interviewId", async (req, res) => {
 
   res.json({message: "Message saved"});
 })
+
+app.get("/api/v1/result/:interviewId", async (req, res) => {
+    const interview = await prisma.interview.findFirst({
+        where: {
+            id: req.params.interviewId
+        },
+        include: {
+            converstions: true
+        }
+    });
+    if(!interview) {
+        return res.status(411).json({ error: "Interview not found" });
+    }
+    if(interview.status == "InProgess") {
+        return res.status(411).json({ error: "Interview is in progress" });
+    }
+
+    if (interview.status != "Done") {
+        const result = await calculateResult(interview.converstions)
+
+        await prisma.interview.update({
+            where: {
+                id: req.params.interviewId
+            },
+            data: {
+                status: "Done",
+                feedback: result.feedback,
+                score: result.score
+            }
+        })
+
+        return res.json({
+            score: result.score,
+            feedback: result.feedback,
+            transcript: interview.converstions.map(c => ({
+                type: c.type,
+                content: c.message,
+                createdAt: c.createdAt
+            })),
+            status: "Done",
+        });
+    }
+
+    res.json({
+        score: interview.score,
+        feedback: interview.feedback,
+        transcript: interview.converstions.map(c => ({
+            type: c.type,
+            content: c.message,
+            createdAt: c.createdAt
+        })),
+        status: interview.status,
+    });
+}); 
 
 app.listen(3001, () => {
     console.log("Backend is running on port 3001");
