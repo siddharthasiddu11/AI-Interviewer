@@ -1,6 +1,6 @@
 import { z } from "zod";
 
 export const PreInterviewBody = z.object({
-    githubUrl: z.string(),
+    github: z.string(),
     linkedinUrl: z.string().optional(),
 })

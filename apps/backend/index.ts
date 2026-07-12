@@ -19,7 +19,7 @@ app.post("/api/v1/pre-interview", async (req, res) => {
     if (!success) {
         return res.status(400).json({ error: error.message });
     }
-    const githubUrl = data.githubUrl.endsWith("/") ? data.githubUrl.slice(0, -1) : data.githubUrl; // github.com/username/ => github.com/username
+    const githubUrl = data.github.endsWith("/") ? data.github.slice(0, -1) : data.github; // github.com/username/ => github.com/username
 
     const githubUsername = githubUrl.split("/").pop(); // github.com/username => username
     if (!githubUsername) {

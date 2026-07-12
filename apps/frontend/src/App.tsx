@@ -1,6 +1,5 @@
 import { Form } from "./components/Form";
 import { Interview } from "./components/Interview"
-import "./index.css";
 import "../styles/globals.css";
 import { Toaster } from "sonner";
 import { BrowserRouter, Routes,  Route } from "react-router";
