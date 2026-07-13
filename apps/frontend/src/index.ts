@@ -27,6 +27,14 @@ const server = serve({
         message: `Hello, ${name}!`,
       });
     },
+
+    "/api/config/deepgram": {
+      GET() {
+        return Response.json({
+          token: process.env.BUN_PUBLIC_DEEPGRAM_API_KEY ?? "",
+        });
+      },
+    },
   },
 
   development: process.env.NODE_ENV !== "production" && {

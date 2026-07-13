@@ -27,7 +27,7 @@ export async function initSideband(callId: string, interviewId: string) {
                 session: {
                     type: "realtime",
                     instructions: `You are supposed to interview this user on their computer science intellect. Ask around 2-3 questions based
-                        on their experience. Please use english only during the interview.
+                        on their experience. Please ask questions one after another. Please use english only during the interview.
                         Here is everything about the users github, will give you a rough idea about what the user does - 
                         ## Github metadata
                         ${interview?.githubMetaData}`,

@@ -6,6 +6,7 @@ import { prisma } from "./db"
 import cors from "cors"
 import { initSideband } from "./sideband";
 import { calculateResult } from "./result";
+const evaluatingLock = new Set<string>();
 
 
 const app = express();
@@ -73,16 +74,16 @@ app.post("/api/v1/session/:interviewId", async (req, res) => {
 })
 
 app.post("/api/v1/session/user/response/:interviewId", async (req, res) => {
-  const { message } = req.body;
-  await prisma.messages.create({
-    data: {
-        interviewId: req.params.interviewId!,
-        type: "User",
-        message: message
-    }
-  });
+    const { message } = req.body;
+    await prisma.messages.create({
+        data: {
+            interviewId: req.params.interviewId!,
+            type: "User",
+            message: message
+        }
+    });
 
-  res.json({message: "Message saved"});
+    res.json({ message: "Message saved" });
 })
 
 app.get("/api/v1/result/:interviewId", async (req, res) => {
@@ -94,37 +95,48 @@ app.get("/api/v1/result/:interviewId", async (req, res) => {
             converstions: true
         }
     });
-    if(!interview) {
+    if (!interview) {
         return res.status(411).json({ error: "Interview not found" });
     }
-    if(interview.status == "InProgess") {
+    if (interview.status == "InProgess") {
         return res.status(411).json({ error: "Interview is in progress" });
     }
 
     if (interview.status != "Done") {
-        const result = await calculateResult(interview.converstions)
+        if (evaluatingLock.has(req.params.interviewId)) {
+            return res.status(202).json({ message: "Result is being generated, please retry shortly." });
+        }
+        evaluatingLock.add(req.params.interviewId);
+        try {
+            const result = await calculateResult(interview.converstions)
 
-        await prisma.interview.update({
-            where: {
-                id: req.params.interviewId
-            },
-            data: {
-                status: "Done",
+            await prisma.interview.update({
+                where: {
+                    id: req.params.interviewId
+                },
+                data: {
+                    status: "Done",
+                    feedback: result.feedback,
+                    score: result.score
+                }
+            })
+
+            return res.json({
+                score: result.score,
                 feedback: result.feedback,
-                score: result.score
-            }
-        })
-
-        return res.json({
-            score: result.score,
-            feedback: result.feedback,
-            transcript: interview.converstions.map(c => ({
-                type: c.type,
-                content: c.message,
-                createdAt: c.createdAt
-            })),
-            status: "Done",
-        });
+                transcript: interview.converstions.map(c => ({
+                    type: c.type,
+                    content: c.message,
+                    createdAt: c.createdAt
+                })),
+                status: "Done",
+            });
+        } catch (error) {
+            console.error("Failed to calculate result:", error);
+            return res.status(503).json({ error: "Failed to generate result. Please try again shortly." });
+        } finally {
+            evaluatingLock.delete(req.params.interviewId);
+        }
     }
 
     res.json({
@@ -137,7 +149,7 @@ app.get("/api/v1/result/:interviewId", async (req, res) => {
         })),
         status: interview.status,
     });
-}); 
+});
 
 app.listen(3001, () => {
     console.log("Backend is running on port 3001");

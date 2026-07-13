@@ -10,7 +10,7 @@ interface ResultData {
     transcript: { type: "Assistant" | "User"; content: string; createdAt: string }[];
     score: number;
     feedback: string;
-    status: "Done" | "InProgress" | "Pre";
+    status: "Done" | "InProgess" | "Pre";
 }
 
 export function Result() {
@@ -28,6 +28,9 @@ export function Result() {
             axios.get(`${BACKEND_URL}/api/v1/result/${interviewId}`).then((response) => {
                 setResult(response.data);
                 return response.data.status as ResultData["status"];
+            }).catch(() => {
+                // Backend returns 411 while interview is still in progress
+                return "InProgess" as ResultData["status"];
             });
 
         fetchResult();

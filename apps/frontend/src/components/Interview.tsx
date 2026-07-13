@@ -76,30 +76,15 @@ export function Interview() {
             userStreamRef.current = ms;
             userMeter = createLevelMeter(audioCtx, ms);
 
-            // Stream the mic to Deepgram for live transcription.
+            // Fetch Deepgram token from server and connect.
+            const tokenRes = await fetch("/api/config/deepgram");
+            const { token: deepgramToken } = await tokenRes.json();
+
             const socket = new WebSocket('wss://api.deepgram.com/v1/listen', [
                 'token',
-                process.env.DEEPGRAM_API_KEY!
-            ])
-
-            socket.onopen = () => {
-                const mediaRecorder = new MediaRecorder(ms, { mimeType: 'audio/webm' });
-                mediaRecorder.start(250);
-                mediaRecorder.addEventListener('dataavailable', (e) => {
-                    socket.send(e.data);
-                })
-            }
-
-            socket.onmessage = (message) => {
-                const received = JSON.parse(message.data);
-                const transcript = received.channel?.alternatives?.[0]?.transcript;
-
-                if (transcript) {
-                    console.log(transcript);
-                    axios.post(`${BACKEND_URL}/api/v1/session/user/response/${interviewId}`,
-                        { message: transcript });
-                }
-            }
+                deepgramToken,
+            ]);
+            socketRef.current = socket;
 
             socket.onopen = () => {
                 const mediaRecorder = new MediaRecorder(ms, { mimeType: "audio/webm" });
@@ -112,8 +97,9 @@ export function Interview() {
 
             socket.onmessage = (message) => {
                 const received = JSON.parse(message.data);
-                const transcript = received.channel?.alternatives[0]?.transcript;
+                const transcript = received.channel?.alternatives?.[0]?.transcript;
                 if (transcript) {
+                    console.log(transcript);
                     axios.post(`${BACKEND_URL}/api/v1/session/user/response/${interviewId}`, {
                         message: transcript,
                     });

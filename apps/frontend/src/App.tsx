@@ -3,7 +3,7 @@ import { Interview } from "./components/Interview"
 import "../styles/globals.css";
 import { Toaster } from "sonner";
 import { BrowserRouter, Routes,  Route } from "react-router";
-import Result from "./components/Result";
+import { Result } from "./components/Result";
 export function App() {
   return (
     <BrowserRouter>
